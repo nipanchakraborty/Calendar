@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALONOS — 13-Month Samsung One UI Calendar</title>
+
+  <!-- Tailwind CSS for responsive layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Font (clean geometric sans-serif matching Samsung One UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       SAMSUNG CALENDAR (ONE UI 9.5) — LUXURY GREEN DESIGN TOKENS (NO GRADIENTS)
+       ========================================================================= */
+    :root {
+      --bg-canvas: #f4f6f4;
+      --bg-surface: #ffffff;
+      --bg-surface-subtle: #edf2ee;
+      --bg-pill: #e4ebe6;
+      --bg-pill-hover: #d6e1d9;
+      --text-primary: #0f1f17;
+      --text-secondary: #4c6356;
+      --text-tertiary: #7b9184;
+      --border-subtle: rgba(15, 31, 23, 0.08);
+      --accent-primary: #0f5c43;
+      --accent-primary-soft: rgba(15, 92, 67, 0.12);
+      --shadow-card: 0 2px 16px rgba(15, 31, 23, 0.05), 0 1px 2px rgba(15, 31, 23, 0.03);
+      --shadow-today: 0 4px 14px rgba(15, 92, 67, 0.28);
+    }
+
+    html.dark {
+      --bg-canvas: #080d0a;
+      --bg-surface: #111a15;
+      --bg-surface-subtle: #19261f;
+      --bg-pill: #1e2e25;
+      --bg-pill-hover: #273b30;
+      --text-primary: #eff5f1;
+      --text-secondary: #9bb3a5;
+      --text-tertiary: #688073;
+      --border-subtle: rgba(239, 245, 241, 0.08);
+      --accent-primary: #22a074;
+      --accent-primary-soft: rgba(34, 160, 116, 0.16);
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.5);
+      --shadow-today: 0 4px 16px rgba(34, 160, 116, 0.3);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* One UI Rounded Surfaces */
+    .oneui-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 26px;
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .oneui-subcard {
+      background-color: var(--bg-surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .oneui-icon-btn {
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      border-radius: 9999px;
+      transition: background-color 0.18s ease, transform 0.14s ease;
+    }
+
+    .oneui-icon-btn:hover {
+      background-color: var(--bg-pill-hover);
+    }
+
+    .oneui-icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Hide Scrollbars for Month Strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Samsung Calendar Date Cells */
+    .day-cell {
+      position: relative;
+      border-radius: 18px;
+      border: 1.5px solid transparent;
+      transition: background-color 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+      user-select: none;
+    }
+
+    .day-cell:hover:not(.is-today) {
+      background-color: var(--bg-pill);
+    }
+
+    .day-cell:active {
+      transform: scale(0.94);
+    }
+
+    /* Perfect Circle Today Badge inside Cell */
+    .day-num {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      min-height: 34px;
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .day-cell.is-today .day-num {
+      background-color: var(--accent-primary);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: var(--shadow-today);
+    }
+
+    /* Selected Date (distinct from Today) */
+    .day-cell.is-selected {
+      background-color: var(--accent-primary-soft);
+      border-color: var(--accent-primary);
+    }
+
+    .day-cell.is-selected:not(.is-today) .day-num {
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+
+    /* Subtle Moon Day Background */
+    .day-cell.has-moon:not(.is-selected) {
+      background-color: var(--bg-surface-subtle);
+    }
+
+    /* Smooth Grid Animation */
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade {
+      animation: fadeSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Live Sync Dot */
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.2); }
+    }
+
+    .live-dot {
+      animation: pulseSoft 2.4s ease-in-out infinite;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-700/20">
+
+  <!-- Main Samsung Calendar Container: Clean, Minimal & Opens Directly to Calendar -->
+  <div class="w-full max-w-xl mx-auto px-3.5 sm:px-5 pt-3 pb-10 flex flex-col gap-3">
+
+    <!-- =====================================================================
+         1. CLEAN SAMSUNG CALENDAR TOP BAR (Single Header Only)
+         ===================================================================== -->
+    <header class="flex items-center justify-between gap-2 px-1 py-1">
+      <!-- Left: Month Selector Dropdown Trigger -->
+      <button id="btn-open-month-picker"
+              type="button"
+              class="flex items-center gap-2 px-2 py-1.5 -ml-2 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              aria-label="Open 13-month picker">
+        <h1 id="header-month-title" class="text-2xl sm:text-[26px] font-bold tracking-tight leading-none">
+          —
+        </h1>
+        <span id="header-month-num"
+              class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+              style="background-color: var(--bg-pill); color: var(--text-secondary);">
+          —/13
+        </span>
+        <svg class="w-4 h-4 opacity-60" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <!-- Right: Only Today Button & Light/Dark Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <!-- Samsung-style Today Button -->
+        <button id="btn-today"
+                type="button"
+                class="oneui-icon-btn h-9 px-3 flex items-center gap-1.5 cursor-pointer"
+                aria-label="Jump to Today"
+                title="Jump to Today (T)">
+          <span id="btn-today-num"
+                class="w-5 h-5 rounded-md border-[1.8px] flex items-center justify-center text-[10px] font-bold leading-none"
+                style="border-color: var(--accent-primary); color: var(--accent-primary);">
+            —
+          </span>
+          <span class="text-xs font-semibold" style="color: var(--accent-primary);">Today</span>
+        </button>
+
+        <!-- Light / Dark Mode Toggle -->
+        <button id="btn-theme"
+                type="button"
+                class="oneui-icon-btn w-9 h-9 flex items-center justify-center cursor-pointer"
+                aria-label="Toggle Light and Dark Theme"
+                title="Switch Theme">
+          <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         2. AUTOMATIC TODAY'S DATE BAR (Always Clear & Auto-Synced)
+         ===================================================================== -->
+    <section class="oneui-card px-4 py-3 flex items-center justify-between gap-3"
+             aria-label="Today's live date">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full live-dot shrink-0"
+              style="background-color: var(--accent-primary);"
+              title="Auto-updating daily"></span>
+        <div class="min-w-0">
+          <p class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-tertiary);">
+            Today's Date
+          </p>
+          <p id="ribbon-today" class="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">
+            —
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl shrink-0"
+           style="background-color: var(--bg-surface-subtle);">
+        <span id="ribbon-moon-icon" class="text-lg leading-none" aria-hidden="true">🌕</span>
+        <div class="text-right">
+          <p id="ribbon-moon-text" class="text-xs font-semibold leading-tight">—</p>
+          <p id="ribbon-weekday" class="text-[10px] font-medium leading-tight" style="color: var(--text-secondary);">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. MAIN SAMSUNG-STYLE 28-DAY CALENDAR CARD
+         ===================================================================== -->
+    <main class="oneui-card p-3.5 sm:p-5 flex flex-col gap-3">
+
+      <!-- Month Strip + Prev/Next Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-prev-month"
+                type="button"
+                class="oneui-icon-btn w-8 h-8 flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label="Previous Month">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <!-- Scrollable 13-Month Pill Strip -->
+        <div id="month-strip"
+             class="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 scroll-smooth"
+             role="tablist"
+             aria-label="13 Months Navigation">
+          <!-- Populated dynamically -->
+        </div>
+
+        <button id="btn-next-month"
+                type="button"
+                class="oneui-icon-btn w-8 h-8 flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label="Next Month">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 7-Column Weekday Headers (Aligned with the 364-Day Cycle) -->
+      <div id="weekday-headers" class="grid grid-cols-7 gap-1 text-center pt-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Fixed 28-Day Calendar Grid (Swipe Enabled) -->
+      <div id="calendar-grid-container" class="touch-pan-y">
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5" role="grid" aria-label="28-day month grid">
+          <!-- 28 date cells generated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Subtle Lunar Legend -->
+      <div class="flex items-center justify-center gap-5 pt-2.5 border-t text-[11px] font-medium"
+           style="border-color: var(--border-subtle); color: var(--text-secondary);">
+        <span class="inline-flex items-center gap-1"><span>🌑</span> 7th New Moon</span>
+        <span class="inline-flex items-center gap-1"><span>🌕</span> 22nd Full Moon</span>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         4. CLEAN SELECTED DAY & MOON PHASE CARD
+         ===================================================================== -->
+    <section class="oneui-card p-4 sm:p-5 flex flex-col gap-3" aria-live="polite" aria-label="Selected Day Details">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="agenda-date-title" class="text-lg font-bold tracking-tight">—</h2>
+            <span id="agenda-rel-pill"
+                  class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                  style="background-color: var(--accent-primary-soft); color: var(--accent-primary);">
+              —
+            </span>
+          </div>
+          <p id="agenda-date-sub" class="text-xs mt-0.5" style="color: var(--text-secondary);">
+            —
+          </p>
+        </div>
+      </div>
+
+      <!-- Moon Phase Row for Selected Date -->
+      <div class="oneui-subcard px-3.5 py-2.5 flex items-center gap-3">
+        <span id="agenda-moon-icon" class="text-2xl leading-none shrink-0" aria-hidden="true">🌕</span>
+        <div class="min-w-0">
+          <p id="agenda-moon-title" class="text-sm font-semibold truncate">—</p>
+          <p id="agenda-moon-sub" class="text-[11px] truncate" style="color: var(--text-secondary);">—</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =======================================================================
+       MODAL: ALL 13 MONTHS QUICK PICKER
+       ======================================================================= -->
+  <div id="modal-month-picker"
+       class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-4 modal-backdrop"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="modal-picker-title">
+    <div class="oneui-card w-full max-w-md p-5 animate-fade">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="modal-picker-title" class="text-lg font-bold">Select Month</h3>
+          <p class="text-xs" style="color: var(--text-secondary);">13 Fixed Months • 28 Days Each (364-Day Cycle)</p>
+        </div>
+        <button id="btn-close-picker"
+                type="button"
+                class="oneui-icon-btn w-9 h-9 flex items-center justify-center cursor-pointer"
+                aria-label="Close month picker">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-month-grid" class="grid grid-cols-3 gap-2">
+        <!-- 13 month buttons injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       VANILLA JAVASCRIPT — 13-MONTH INDEPENDENT CALENDAR ENGINE
+       ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. CONFIGURABLE CALENDAR & ALONOS ANCHOR CONSTANTS
+         ===================================================================== */
+      const CALENDAR_CONFIG = Object.freeze({
+        // Real Astronomical Anchor: 24 December 2026 (Actual Full Moon) = 22 ALONOS (Full Moon)
+        // Automatically sets 15 Dec 2026 = 13 ALONOS (9 days before Full Moon) & 9 Dec 2026 = 7 ALONOS (New Moon)
+        referenceGregorian: Object.freeze({ year: 2026, month: 12, day: 24 }),
+        referenceCustom: Object.freeze({ monthIndex: 12, day: 22 }), // 12 = ALONOS
+
+        // Exact 13-Month Order
+        months: Object.freeze([
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+          'January',
+          'February',
+          'ALONOS'
+        ]),
+
+        daysPerMonth: 28,
+        totalMonths: 13,
+        cycleLength: 364, // 13 * 28 = 364 days
+        newMoonDay: 7,
+        fullMoonDay: 22,
+
+        weekdaysFull: Object.freeze([
+          'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
+        ]),
+        weekdaysShort: Object.freeze([
+          'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'
+        ])
+      });
+
+      const MS_PER_DAY = 86400000;
+      const STORAGE_THEME_KEY = 'alonos-theme';
+
+      /* =====================================================================
+         2. APPLICATION STATE
+         ===================================================================== */
+      const state = {
+        todaySystemKey: '',
+        todayElapsed: 0,
+        todayCustom: null,
+        viewCycleOffset: 0,
+        viewMonthIndex: 0,
+        selectedDate: null, // { cycleOffset, monthIndex, day }
+        touchStartX: 0,
+        touchStartY: 0
+      };
+
+      /* =====================================================================
+         3. CORE 13-MONTH / 28-DAY DATE ENGINE
+         ===================================================================== */
+
+      /**
+       * Safe mathematical modulo returning a non-negative integer in [0, divisor - 1].
+       */
+      function positiveMod(value, divisor) {
+        return ((value % divisor) + divisor) % divisor;
+      }
+
+      /**
+       * Get current real-world local date (date-only) to prevent UTC shifting.
+       */
+      function getCurrentSystemDate() {
+        const now = new Date();
+        return {
+          year: now.getFullYear(),
+          month: now.getMonth() + 1,
+          day: now.getDate()
+        };
+      }
+
+      /**
+       * Calculate exact elapsed calendar days between two local date-only objects.
+       * Uses Date.UTC on local Y/M/D components so DST changes never introduce drift.
+       */
+      function calculateElapsedDays(fromDate, toDate) {
+        const utcFrom = Date.UTC(fromDate.year, fromDate.month - 1, fromDate.day);
+        const utcTo = Date.UTC(toDate.year, toDate.month - 1, toDate.day);
+        return Math.round((utcTo - utcFrom) / MS_PER_DAY);
+      }
+
+      /**
+       * Weekday index (0=Sun..6=Sat) of the Gregorian anchor date.
+       */
+      function getAnchorWeekdayIndex() {
+        const ref = CALENDAR_CONFIG.referenceGregorian;
+        return new Date(Date.UTC(ref.year, ref.month - 1, ref.day)).getUTCDay();
+      }
+
+      /**
+       * Because 364 is divisible by 7, Day 1 of every 28-day month permanently
+       * falls on the same weekday. This returns the 7 ordered column headers.
+       */
+      function getOrderedWeekdayHeaders() {
+        const anchorWeekday = getAnchorWeekdayIndex();
+        const anchorDayOffset = (CALENDAR_CONFIG.referenceCustom.day - 1) % 7;
+        const day1Weekday = positiveMod(anchorWeekday - anchorDayOffset, 7);
+
+        const headers = [];
+        for (let col = 0; col < 7; col++) {
+          const idx = (day1Weekday + col) % 7;
+          headers.push({
+            index: idx,
+            short: CALENDAR_CONFIG.weekdaysShort[idx],
+            full: CALENDAR_CONFIG.weekdaysFull[idx]
+          });
+        }
+        return headers;
+      }
+
+      /**
+       * Convert elapsed days from the ALONOS anchor into the exact 13-month date.
+       * Handles both negative and positive offsets across any number of cycles.
+       */
+      function convertElapsedDaysToCustomDate(elapsedDays) {
+        const refDayOfCycle =
+          CALENDAR_CONFIG.referenceCustom.monthIndex * CALENDAR_CONFIG.daysPerMonth +
+          (CALENDAR_CONFIG.referenceCustom.day - 1);
+
+        const absoluteDayIndex = refDayOfCycle + elapsedDays;
+        const cycleOffset = Math.floor(absoluteDayIndex / CALENDAR_CONFIG.cycleLength);
+        const dayOfCycleZeroBased = positiveMod(absoluteDayIndex, CALENDAR_CONFIG.cycleLength);
+
+        const monthIndex = Math.floor(dayOfCycleZeroBased / CALENDAR_CONFIG.daysPerMonth);
+        const day = (dayOfCycleZeroBased % CALENDAR_CONFIG.daysPerMonth) + 1;
+        const weekdayIndex = positiveMod(getAnchorWeekdayIndex() + elapsedDays, 7);
+
+        return {
+          cycleOffset,
+          monthIndex,
+          monthName: CALENDAR_CONFIG.months[monthIndex],
+          day,
+          dayOfCycle: dayOfCycleZeroBased + 1,
+          weekdayIndex,
+          weekdayName: CALENDAR_CONFIG.weekdaysFull[weekdayIndex],
+          elapsedFromAnchor: elapsedDays
+        };
+      }
+
+      /**
+       * Convert a custom date (cycleOffset, monthIndex, day) back to elapsed days from anchor.
+       */
+      function customDateToElapsedDays(cycleOffset, monthIndex, day) {
+        const refDayOfCycle =
+          CALENDAR_CONFIG.referenceCustom.monthIndex * CALENDAR_CONFIG.daysPerMonth +
+          (CALENDAR_CONFIG.referenceCustom.day - 1);
+        const targetAbsoluteDay =
+          cycleOffset * CALENDAR_CONFIG.cycleLength +
+          monthIndex * CALENDAR_CONFIG.daysPerMonth +
+          (day - 1);
+        return targetAbsoluteDay - refDayOfCycle;
+      }
+
+      /**
+       * Moon Phase Engine strictly driven by the custom 28-day month:
+       *   - 7th  = New Moon (🌑)
+       *   - 22nd = Full Moon (🌕)
+       */
+      function getMoonPhaseForDay(day) {
+        const { newMoonDay, fullMoonDay, daysPerMonth } = CALENDAR_CONFIG;
+
+        if (day === newMoonDay) {
+          return {
+            isSpecial: true,
+            icon: '🌑',
+            title: 'New Moon',
+            subtitle: 'Fixed Lunar Day 7 of 28'
+          };
+        }
+
+        if (day === fullMoonDay) {
+          return {
+            isSpecial: true,
+            icon: '🌕',
+            title: 'Full Moon',
+            subtitle: 'Fixed Lunar Day 22 of 28'
+          };
+        }
+
+        if (day > newMoonDay && day < fullMoonDay) {
+          const daysUntilFull = fullMoonDay - day;
+          let icon = '🌒';
+          let title = 'Waxing Crescent';
+          if (day >= 13 && day <= 15) {
+            icon = '🌓';
+            title = 'First Quarter';
+          } else if (day > 15) {
+            icon = '🌔';
+            title = 'Waxing Gibbous';
+          }
+          return {
+            isSpecial: false,
+            icon,
+            title,
+            subtitle: `Full Moon in ${daysUntilFull} ${daysUntilFull === 1 ? 'day' : 'days'}`
+          };
+        }
+
+        const daysUntilNew = day < newMoonDay
+          ? newMoonDay - day
+          : (daysPerMonth - day) + newMoonDay;
+
+        let icon = '🌖';
+        let title = 'Waning Gibbous';
+        if (day >= 27 || day <= 1) {
+          icon = '🌗';
+          title = 'Last Quarter';
+        } else if (day >= 2 && day < newMoonDay) {
+          icon = '🌘';
+          title = 'Waning Crescent';
+        }
+
+        return {
+          isSpecial: false,
+          icon,
+          title,
+          subtitle: `New Moon in ${daysUntilNew} ${daysUntilNew === 1 ? 'day' : 'days'}`
+        };
+      }
+
+      /* =====================================================================
+         4. NAVIGATION LOGIC
+         ===================================================================== */
+
+      function navigateMonth(delta) {
+        const totalMonths = CALENDAR_CONFIG.totalMonths;
+        const absoluteMonth = state.viewCycleOffset * totalMonths + state.viewMonthIndex + delta;
+
+        state.viewCycleOffset = Math.floor(absoluteMonth / totalMonths);
+        state.viewMonthIndex = positiveMod(absoluteMonth, totalMonths);
+
+        renderHeader();
+        renderMonthStrip();
+        renderCalendarGrid(true);
+      }
+
+      function selectMonth(monthIndex, targetCycleOffset = state.viewCycleOffset) {
+        state.viewCycleOffset = targetCycleOffset;
+        state.viewMonthIndex = positiveMod(monthIndex, CALENDAR_CONFIG.totalMonths);
+
+        renderHeader();
+        renderMonthStrip();
+        renderCalendarGrid(true);
+      }
+
+      function jumpToToday() {
+        const today = state.todayCustom;
+        state.viewCycleOffset = today.cycleOffset;
+        state.viewMonthIndex = today.monthIndex;
+        state.selectedDate = {
+          cycleOffset: today.cycleOffset,
+          monthIndex: today.monthIndex,
+          day: today.day
+        };
+
+        renderHeader();
+        renderMonthStrip();
+        renderCalendarGrid(true);
+        renderAgendaPanel();
+      }
+
+      /* =====================================================================
+         6. UI RENDERING FUNCTIONS
+         ===================================================================== */
+
+      function renderHeader() {
+        const monthName = CALENDAR_CONFIG.months[state.viewMonthIndex];
+        document.getElementById('header-month-title').textContent = monthName;
+        document.getElementById('header-month-num').textContent =
+          `${state.viewMonthIndex + 1}/${CALENDAR_CONFIG.totalMonths}`;
+        document.getElementById('btn-today-num').textContent = state.todayCustom.day;
+      }
+
+      function renderLiveRibbon() {
+        const today = state.todayCustom;
+        const moon = getMoonPhaseForDay(today.day);
+
+        document.getElementById('ribbon-today').textContent =
+          `${today.day} ${today.monthName}`;
+        document.getElementById('ribbon-moon-icon').textContent = moon.icon;
+        document.getElementById('ribbon-moon-text').textContent = moon.title;
+        document.getElementById('ribbon-weekday').textContent = today.weekdayName;
+      }
+
+      function renderWeekdayHeaders() {
+        const container = document.getElementById('weekday-headers');
+        const headers = getOrderedWeekdayHeaders();
+
+        container.innerHTML = headers
+          .map((wd) => {
+            const isWeekend = wd.index === 0 || wd.index === 6;
+            const color = isWeekend
+              ? 'color: var(--accent-primary);'
+              : 'color: var(--text-tertiary);';
+            return `<div class="text-[11px] font-semibold uppercase tracking-wider py-1" style="${color}">${wd.short}</div>`;
+          })
+          .join('');
+      }
+
+      function renderMonthStrip() {
+        const strip = document.getElementById('month-strip');
+        const today = state.todayCustom;
+
+        strip.innerHTML = CALENDAR_CONFIG.months
+          .map((name, idx) => {
+            const isViewed = idx === state.viewMonthIndex;
+            const isCurrentRealMonth =
+              idx === today.monthIndex && state.viewCycleOffset === today.cycleOffset;
+
+            let style = 'background-color: var(--bg-surface-subtle); color: var(--text-secondary);';
+            if (isViewed) {
+              style = 'background-color: var(--accent-primary); color: #ffffff;';
+            }
+
+            const dot = isCurrentRealMonth
+              ? `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${isViewed ? '#ffffff' : 'var(--accent-primary)'};"></span>`
+              : '';
+
+            return `
+              <button
+                type="button"
+                role="tab"
+                aria-selected="${isViewed}"
+                data-month-idx="${idx}"
+                class="month-strip-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                style="${style}">
+                <span>${name}</span>
+                ${dot}
+              </button>
+            `;
+          })
+          .join('');
+
+        // Bind month strip click handlers
+        strip.querySelectorAll('.month-strip-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectMonth(Number(btn.getAttribute('data-month-idx')));
+          });
+        });
+
+        // Keep the active month pill centered in view
+        const activePill = strip.querySelector(`[data-month-idx="${state.viewMonthIndex}"]`);
+        if (activePill && typeof activePill.scrollIntoView === 'function') {
+          activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      /**
+       * Render the fixed 28-day grid for the currently viewed month.
+       * Highlights Today with a perfect circle, differentiates selected dates,
+       * and displays New Moon (7th) & Full Moon (22nd) indicators.
+       */
+      function renderCalendarGrid(animate = false) {
+        const grid = document.getElementById('calendar-grid');
+        const today = state.todayCustom;
+        const sel = state.selectedDate;
+        const monthName = CALENDAR_CONFIG.months[state.viewMonthIndex];
+
+        let html = '';
+
+        for (let day = 1; day <= CALENDAR_CONFIG.daysPerMonth; day++) {
+          const isToday =
+            state.viewCycleOffset === today.cycleOffset &&
+            state.viewMonthIndex === today.monthIndex &&
+            day === today.day;
+
+          const isSelected =
+            sel &&
+            state.viewCycleOffset === sel.cycleOffset &&
+            state.viewMonthIndex === sel.monthIndex &&
+            day === sel.day;
+
+          const isNewMoon = day === CALENDAR_CONFIG.newMoonDay;
+          const isFullMoon = day === CALENDAR_CONFIG.fullMoonDay;
+          const hasMoon = isNewMoon || isFullMoon;
+
+          const classes = ['day-cell', 'flex', 'flex-col', 'items-center', 'justify-between', 'py-2', 'px-1', 'min-h-[60px]', 'sm:min-h-[66px]', 'cursor-pointer'];
+          if (isToday) classes.push('is-today');
+          if (isSelected) classes.push('is-selected');
+          if (hasMoon) classes.push('has-moon');
+
+          // Moon indicator or subtle "Today" label
+          let indicatorHtml = '<span class="h-[13px]" aria-hidden="true"></span>';
+          if (isNewMoon) {
+            indicatorHtml = '<span class="text-[11px] leading-none" title="New Moon">🌑</span>';
+          } else if (isFullMoon) {
+            indicatorHtml = '<span class="text-[11px] leading-none" title="Full Moon">🌕</span>';
+          } else if (isToday) {
+            indicatorHtml = '<span class="text-[9px] font-bold uppercase tracking-tight leading-none" style="color: var(--accent-primary);">Today</span>';
+          }
+
+          const ariaLabel = `${day} ${monthName}${isNewMoon ? ', New Moon' : ''}${isFullMoon ? ', Full Moon' : ''}${isToday ? ', Today' : ''}`;
+
+          html += `
+            <button
+              type="button"
+              role="gridcell"
+              data-day="${day}"
+              aria-label="${ariaLabel}"
+              aria-pressed="${isSelected}"
+              class="${classes.join(' ')}">
+              <span class="day-num text-sm font-semibold">${day}</span>
+              <div class="h-3.5 flex items-center justify-center">
+                ${indicatorHtml}
+              </div>
+            </button>
+          `;
+        }
+
+        grid.innerHTML = html;
+
+        if (animate) {
+          grid.classList.remove('animate-fade');
+          void grid.offsetWidth;
+          grid.classList.add('animate-fade');
+        }
+
+        // Bind date selection clicks
+        grid.querySelectorAll('.day-cell').forEach((cell) => {
+          cell.addEventListener('click', () => {
+            const clickedDay = Number(cell.getAttribute('data-day'));
+            state.selectedDate = {
+              cycleOffset: state.viewCycleOffset,
+              monthIndex: state.viewMonthIndex,
+              day: clickedDay
+            };
+            renderCalendarGrid(false);
+            renderAgendaPanel();
+          });
+        });
+      }
+
+      /**
+       * Render the Selected Day & Moon Phase details card below the calendar.
+       */
+      function renderAgendaPanel() {
+        const sel = state.selectedDate || {
+          cycleOffset: state.todayCustom.cycleOffset,
+          monthIndex: state.todayCustom.monthIndex,
+          day: state.todayCustom.day
+        };
+
+        const elapsed = customDateToElapsedDays(sel.cycleOffset, sel.monthIndex, sel.day);
+        const info = convertElapsedDaysToCustomDate(elapsed);
+        const moon = getMoonPhaseForDay(info.day);
+
+        const diffFromToday = elapsed - state.todayElapsed;
+        let relLabel = 'Today';
+        if (diffFromToday === 1) relLabel = 'Tomorrow';
+        else if (diffFromToday === -1) relLabel = 'Yesterday';
+        else if (diffFromToday > 1) relLabel = `In ${diffFromToday} days`;
+        else if (diffFromToday < -1) relLabel = `${Math.abs(diffFromToday)} days ago`;
+
+        document.getElementById('agenda-date-title').textContent = `${info.day} ${info.monthName}`;
+        document.getElementById('agenda-rel-pill').textContent = relLabel;
+        document.getElementById('agenda-date-sub').textContent =
+          `${info.weekdayName} • Month ${info.monthIndex + 1} of ${CALENDAR_CONFIG.totalMonths} • Day ${info.dayOfCycle} of ${CALENDAR_CONFIG.cycleLength}`;
+
+        document.getElementById('agenda-moon-icon').textContent = moon.icon;
+        document.getElementById('agenda-moon-title').textContent = moon.title;
+        document.getElementById('agenda-moon-sub').textContent = moon.subtitle;
+      }
+
+      function renderMonthPickerModal() {
+        const container = document.getElementById('modal-month-grid');
+        const today = state.todayCustom;
+
+        container.innerHTML = CALENDAR_CONFIG.months
+          .map((name, idx) => {
+            const isViewed = idx === state.viewMonthIndex;
+            const isTodayMonth = idx === today.monthIndex && state.viewCycleOffset === today.cycleOffset;
+            const isAlonos = idx === 12;
+
+            let style = 'background-color: var(--bg-surface-subtle); color: var(--text-primary);';
+            if (isViewed) {
+              style = 'background-color: var(--accent-primary); color: #ffffff;';
+            }
+
+            return `
+              <button
+                type="button"
+                data-picker-idx="${idx}"
+                class="picker-month-btn p-3 rounded-2xl text-left flex flex-col justify-between transition-transform active:scale-95 cursor-pointer ${isAlonos ? 'col-span-3 flex-row items-center' : ''}"
+                style="${style}">
+                <span class="text-[10px] font-semibold opacity-65">M${idx + 1}</span>
+                <span class="text-sm font-semibold mt-0.5">${name}${isTodayMonth ? ' •' : ''}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        container.querySelectorAll('.picker-month-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectMonth(Number(btn.getAttribute('data-picker-idx')));
+            closeModal('modal-month-picker');
+          });
+        });
+      }
+
+      /* =====================================================================
+         7. REAL-TIME AUTOMATIC SYNCHRONIZATION
+         ===================================================================== */
+
+      function syncRealTimeDate(isInitialLoad = false) {
+        const sys = getCurrentSystemDate();
+        const key = `${sys.year}-${String(sys.month).padStart(2, '0')}-${String(sys.day).padStart(2, '0')}`;
+
+        if (!isInitialLoad && key === state.todaySystemKey) {
+          return;
+        }
+
+        const wasViewingPreviousToday =
+          !isInitialLoad &&
+          state.todayCustom &&
+          state.viewCycleOffset === state.todayCustom.cycleOffset &&
+          state.viewMonthIndex === state.todayCustom.monthIndex;
+
+        state.todaySystemKey = key;
+        state.todayElapsed = calculateElapsedDays(CALENDAR_CONFIG.referenceGregorian, sys);
+        state.todayCustom = convertElapsedDaysToCustomDate(state.todayElapsed);
+
+        if (isInitialLoad || wasViewingPreviousToday) {
+          state.viewCycleOffset = state.todayCustom.cycleOffset;
+          state.viewMonthIndex = state.todayCustom.monthIndex;
+          state.selectedDate = {
+            cycleOffset: state.todayCustom.cycleOffset,
+            monthIndex: state.todayCustom.monthIndex,
+            day: state.todayCustom.day
+          };
+        }
+
+        renderHeader();
+        renderLiveRibbon();
+        renderMonthStrip();
+        renderCalendarGrid(false);
+        renderAgendaPanel();
+      }
+
+      /* =====================================================================
+         8. THEME MANAGEMENT
+         ===================================================================== */
+
+      function applyTheme(theme) {
+        const html = document.documentElement;
+        const sun = document.getElementById('icon-sun');
+        const moon = document.getElementById('icon-moon');
+
+        if (theme === 'dark') {
+          html.classList.add('dark');
+          sun.classList.remove('hidden');
+          moon.classList.add('hidden');
+        } else {
+          html.classList.remove('dark');
+          sun.classList.add('hidden');
+          moon.classList.remove('hidden');
+        }
+
+        try {
+          localStorage.setItem(STORAGE_THEME_KEY, theme);
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+      }
+
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(STORAGE_THEME_KEY);
+        } catch (err) {
+          saved = null;
+        }
+
+        if (saved === 'dark' || saved === 'light') {
+          applyTheme(saved);
+        } else {
+          const prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          applyTheme(prefersDark ? 'dark' : 'light');
+        }
+      }
+
+      /* =====================================================================
+         9. MODALS & INTERACTION HANDLERS
+         ===================================================================== */
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function bindEvents() {
+        document.getElementById('btn-prev-month').addEventListener('click', () => navigateMonth(-1));
+        document.getElementById('btn-next-month').addEventListener('click', () => navigateMonth(1));
+        document.getElementById('btn-today').addEventListener('click', jumpToToday);
+
+        // Theme toggle (Light / Dark)
+        document.getElementById('btn-theme').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          applyTheme(isDark ? 'light' : 'dark');
+        });
+
+        // Month picker modal
+        document.getElementById('btn-open-month-picker').addEventListener('click', () => {
+          renderMonthPickerModal();
+          openModal('modal-month-picker');
+        });
+        document.getElementById('btn-close-picker').addEventListener('click', () => closeModal('modal-month-picker'));
+
+        // Close month picker on backdrop click
+        const pickerModal = document.getElementById('modal-month-picker');
+        pickerModal.addEventListener('click', (e) => {
+          if (e.target === pickerModal) closeModal('modal-month-picker');
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          const isPickerOpen = !pickerModal.classList.contains('hidden');
+
+          if (e.key === 'Escape') {
+            closeModal('modal-month-picker');
+            return;
+          }
+
+          if (isPickerOpen) return;
+
+          if (e.key === 'ArrowLeft') navigateMonth(-1);
+          else if (e.key === 'ArrowRight') navigateMonth(1);
+          else if (e.key.toLowerCase() === 't') jumpToToday();
+        });
+
+        // Touch swipe navigation on the calendar grid
+        const gridContainer = document.getElementById('calendar-grid-container');
+        gridContainer.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            state.touchStartX = e.touches[0].clientX;
+            state.touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        gridContainer.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length === 1) {
+            const dx = e.changedTouches[0].clientX - state.touchStartX;
+            const dy = e.changedTouches[0].clientY - state.touchStartY;
+            if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              navigateMonth(dx < 0 ? 1 : -1);
+            }
+          }
+        }, { passive: true });
+
+        // Re-sync automatically when returning to the tab or window focus
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) syncRealTimeDate(false);
+        });
+        window.addEventListener('focus', () => syncRealTimeDate(false));
+      }
+
+      /* =====================================================================
+         8. INITIALIZATION
+         ===================================================================== */
+      function init() {
+        try {
+          initTheme();
+          renderWeekdayHeaders();
+          syncRealTimeDate(true);
+          bindEvents();
+
+          // Check every 10 seconds for automatic midnight rollover
+          setInterval(() => syncRealTimeDate(false), 10000);
+        } catch (err) {
+          console.error('ALONOS Calendar initialization error:', err);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
